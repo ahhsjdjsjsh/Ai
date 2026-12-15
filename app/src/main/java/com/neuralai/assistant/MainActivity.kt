@@ -80,12 +80,17 @@ class MainActivity : Activity() {
             text = "SET GEMINI API KEY"
             setOnClickListener { showApiKeyDialog() }
         }
+        val language = Button(this).apply {
+            text = "LANGUAGE: " + if (getSharedPreferences("neural", MODE_PRIVATE).getString("language", "en-IN") == "hi-IN") "HINDI" else "ENGLISH"
+            setOnClickListener { chooseLanguage(this) }
+        }
         root.addView(title)
         root.addView(status)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(start)
         root.addView(stop)
         root.addView(key)
+        root.addView(language)
         setContentView(root)
     }
 
@@ -114,6 +119,19 @@ class MainActivity : Activity() {
     private fun stopListening() {
         stopService(Intent(this, VoiceService::class.java))
         status.text = "Listening stopped"
+    }
+
+    private fun chooseLanguage(button: Button) {
+        val choices = arrayOf("English", "हिन्दी")
+        AlertDialog.Builder(this)
+            .setTitle("Speech language")
+            .setItems(choices) { _, which ->
+                val code = if (which == 1) "hi-IN" else "en-IN"
+                getSharedPreferences("neural", MODE_PRIVATE).edit().putString("language", code).apply()
+                button.text = "LANGUAGE: " + if (which == 1) "HINDI" else "ENGLISH"
+                Toast.makeText(this, "Language saved. Restart listening to apply.", Toast.LENGTH_SHORT).show()
+            }
+            .show()
     }
 
     private fun showApiKeyDialog() {
