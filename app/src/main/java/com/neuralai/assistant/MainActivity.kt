@@ -82,13 +82,13 @@ class MainActivity : Activity() {
                 val question = questionInput.text.toString().trim()
                 if (question.isNotEmpty()) {
                     questionInput.text.clear()
-                    chat.append("\\n\\nYou: $question\\nNEURAL AI: Thinking…")
+                    chat.append("\n\nYou: $question\nNEURAL AI: Thinking…")
                     status.text = "Getting your answer…"
                     answerExecutor.execute {
                         val answer = try { GeminiClient.ask(this@MainActivity, question) }
                         catch (e: Exception) { "Sorry, I couldn't answer: ${e.message ?: "Check your internet and API key."}" }
                         runOnUiThread {
-                            chat.append("\\n$answer")
+                            chat.append("\n$answer")
                             status.text = "Ready"
                         }
                     }
