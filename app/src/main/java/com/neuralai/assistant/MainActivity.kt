@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
+import java.util.concurrent.Executors
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -22,6 +23,7 @@ class MainActivity : Activity() {
     private lateinit var chat: TextView
     private lateinit var status: TextView
     private var receiverRegistered = false
+    private val answerExecutor = Executors.newSingleThreadExecutor()
 
     private val updates = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -68,6 +70,31 @@ class MainActivity : Activity() {
             setBackgroundColor(android.graphics.Color.rgb(25, 30, 48))
             addView(chat)
         }
+        val questionInput = EditText(this).apply {
+            hint = "Type your question…"
+            setSingleLine(false)
+            setTextColor(android.graphics.Color.WHITE)
+            setHintTextColor(android.graphics.Color.LTGRAY)
+        }
+        val send = Button(this).apply {
+            text = "SEND QUESTION"
+            setOnClickListener {
+                val question = questionInput.text.toString().trim()
+                if (question.isNotEmpty()) {
+                    questionInput.text.clear()
+                    chat.append("\\n\\nYou: $question\\nNEURAL AI: Thinking…")
+                    status.text = "Getting your answer…"
+                    answerExecutor.execute {
+                        val answer = try { GeminiClient.ask(this@MainActivity, question) }
+                        catch (e: Exception) { "Sorry, I couldn't answer: ${e.message ?: "Check your internet and API key."}" }
+                        runOnUiThread {
+                            chat.append("\\n$answer")
+                            status.text = "Ready"
+                        }
+                    }
+                }
+            }
+        }
         val start = Button(this).apply {
             text = "START LISTENING"
             setOnClickListener { startListening() }
@@ -87,6 +114,8 @@ class MainActivity : Activity() {
         root.addView(title)
         root.addView(status)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(questionInput)
+        root.addView(send)
         root.addView(start)
         root.addView(stop)
         root.addView(key)
