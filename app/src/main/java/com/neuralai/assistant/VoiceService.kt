@@ -111,47 +111,11 @@ class VoiceService : Service() {
 
     private fun askGemini(question: String) {
         executor.execute {
-            var connection: HttpURLConnection? = null
             try {
-                val apiKey = getSharedPreferences("neural", MODE_PRIVATE).getString("api_key", "").orEmpty()
-                if (apiKey.isBlank()) {
-                    broadcast("Please add your Gemini API key in the app settings.")
-                    return@execute
-                }
-                val encodedKey = URLEncoder.encode(apiKey, "UTF-8")
-                val endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$encodedKey"
-                connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 20000
-                    readTimeout = 30000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                }
-                val body = JSONObject()
-                    .put("system_instruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "You are NEURAL AI, a helpful and accurate assistant. Answer the user's spoken question clearly and in the language they used. Your answer will be shown as text only; never produce spoken audio."))))
-                    .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", question)))))
-                    .put("generationConfig", JSONObject().put("temperature", 0.7).put("maxOutputTokens", 1024))
-                connection.outputStream.use { it.write(body.toString().toByteArray(StandardCharsets.UTF_8)) }
-                val code = connection.responseCode
-                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                val responseText = stream.bufferedReader().use { it.readText() }
-                if (code !in 200..299) {
-                    val message = try {
-                        JSONObject(responseText).optJSONObject("error")?.optString("message") ?: "Gemini request failed ($code)"
-                    } catch (_: Exception) { "Gemini request failed ($code)" }
-                    broadcast("AI error: $message")
-                    return@execute
-                }
-                val json = JSONObject(responseText)
-                val answer = json.optJSONArray("candidates")
-                    ?.optJSONObject(0)?.optJSONObject("content")
-                    ?.optJSONArray("parts")?.optJSONObject(0)?.optString("text")
-                    ?.takeIf { !it.isNullOrBlank() } ?: "I couldn't generate an answer. Please try again."
+                val answer = GeminiClient.ask(this, question)
                 broadcast("NEURAL AI: $answer")
             } catch (e: Exception) {
-                broadcast("Connection error: ${e.message ?: "Please check your internet."}")
-            } finally {
-                connection?.disconnect()
+                broadcast("AI error: ${e.message ?: "Please check your internet and API key."}")
             }
         }
     }
